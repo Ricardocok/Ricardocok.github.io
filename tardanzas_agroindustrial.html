@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Control de Tardanzas · Diseño y Formulación de Productos Agroindustriales</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --verde: #1B4332;
+    --verde-medio: #2D6A4F;
+    --verde-claro: #40916C;
+    --dorado: #D4A017;
+    --dorado-claro: #F4C842;
+    --crema: #FAF7F2;
+    --crema-oscuro: #F0EAE0;
+    --gris: #2D3748;
+    --gris-medio: #4A5568;
+    --gris-claro: #A0AEC0;
+    --blanco: #FFFFFF;
+    --rojo: #C0392B;
+    --rojo-claro: #FDEDEC;
+    --verde-ok: #27AE60;
+    --shadow: 0 4px 24px rgba(27,67,50,0.10);
+    --shadow-lg: 0 8px 40px rgba(27,67,50,0.18);
+    --radius: 12px;
+    --radius-lg: 20px;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--crema);
+    color: var(--gris);
+    min-height: 100vh;
+  }
+
+  /* ─── HEADER PÚBLICO ─── */
+  .site-header {
+    background: var(--verde);
+    color: white;
+    padding: 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .site-header::before {
+    content:'';
+    position:absolute; inset:0;
+    background: repeating-linear-gradient(
+      -45deg,
+      transparent,
+      transparent 30px,
+      rgba(255,255,255,0.025) 30px,
+      rgba(255,255,255,0.025) 31px
+    );
+  }
+  .header-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 28px 32px 24px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    position: relative;
+  }
+  .header-icon {
+    width: 64px; height: 64px;
+    background: var(--dorado);
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 30px;
+    flex-shrink: 0;
+    box-shadow: 0 4px 16px rgba(212,160,23,0.4);
+  }
+  .header-text small {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--dorado-claro);
+    font-weight: 600;
+  }
+  .header-text h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.25;
+    margin-top: 3px;
+  }
+  .header-text p {
+    font-size: 13px;
+    color: rgba(255,255,255,0.65);
+    margin-top: 4px;
+  }
+  .header-actions {
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+  .btn-login {
+    background: transparent;
+    border: 1.5px solid rgba(255,255,255,0.4);
+    color: white;
+    padding: 9px 20px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Inter', sans-serif;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .btn-login:hover { background: rgba(255,255,255,0.12); border-color: white; }
+
+  /* ─── NAV TABS ─── */
+  .nav-tabs {
+    background: var(--verde-medio);
+    border-bottom: 3px solid var(--dorado);
+  }
+  .nav-tabs-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 32px;
+    display: flex; gap: 4px;
+  }
+  .nav-tab {
+    padding: 12px 20px;
+    font-size: 13px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.65);
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -3px;
+    transition: all 0.2s;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    font-size: 11.5px;
+  }
+  .nav-tab:hover { color: white; }
+  .nav-tab.active { color: var(--dorado-claro); border-bottom-color: var(--dorado-claro); }
+
+  /* ─── LAYOUT PRINCIPAL ─── */
+  .main-content {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 36px 32px;
+  }
+
+  /* ─── PÁGINAS ─── */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ─── CARDS DE ESTADÍSTICAS ─── */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+    margin-bottom: 36px;
+  }
+  .stat-card {
+    background: white;
+    border-radius: var(--radius);
+    padding: 24px 20px;
+    box-shadow: var(--shadow);
+    border-top: 4px solid var(--dorado);
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-card::after {
+    content: attr(data-icon);
+    position: absolute;
+    right: 16px; top: 14px;
+    font-size: 36px;
+    opacity: 0.12;
+  }
+  .stat-card .label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--gris-claro);
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .stat-card .value {
+    font-family: 'Playfair Display', serif;
+    font-size: 36px;
+    font-weight: 700;
+    color: var(--verde);
+    line-height: 1;
+  }
+  .stat-card .sub {
+    font-size: 12px;
+    color: var(--gris-medio);
+    margin-top: 6px;
+  }
+  .stat-card.danger { border-top-color: var(--rojo); }
+  .stat-card.danger .value { color: var(--rojo); }
+  .stat-card.success { border-top-color: var(--verde-ok); }
+  .stat-card.success .value { color: var(--verde-ok); }
+
+  /* ─── GRÁFICOS ─── */
+  .charts-grid {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 24px;
+    margin-bottom: 36px;
+  }
+  .chart-card {
+    background: white;
+    border-radius: var(--radius-lg);
+    padding: 28px;
+    box-shadow: var(--shadow);
+  }
+  .chart-card h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 17px;
+    color: var(--verde);
+    margin-bottom: 6px;
+  }
+  .chart-card .chart-sub {
+    font-size: 12px; color: var(--gris-claro);
+    margin-bottom: 20px;
+  }
+
+  /* ─── TABLA PÚBLICA ─── */
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 24px;
+    color: var(--verde);
+    margin-bottom: 6px;
+  }
+  .section-sub {
+    font-size: 13px; color: var(--gris-medio);
+    margin-bottom: 24px;
+  }
+  .table-wrap {
+    background: white;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  table { width: 100%; border-collapse: collapse; }
+  thead { background: var(--verde); color: white; }
+  thead th {
+    padding: 14px 18px;
+    text-align: left;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  tbody tr { border-bottom: 1px solid var(--crema-oscuro); transition: background 0.15s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--crema); }
+  tbody td { padding: 14px 18px; font-size: 13.5px; }
+  .badge {
+    display: inline-flex; align-items: center;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 11.5px;
+    font-weight: 600;
+    gap: 5px;
+  }
+  .badge.paid { background: #D5F5E3; color: #1E8449; }
+  .badge.pending { background: #FDEDEC; color: #C0392B; }
+  .badge.partial { background: #FEF9E7; color: #B7950B; }
+
+  /* ─── LOGIN MODAL ─── */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(27,67,50,0.55);
+    backdrop-filter: blur(4px);
+    z-index: 1000;
+    align-items: center; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: white;
+    border-radius: var(--radius-lg);
+    padding: 44px 40px;
+    width: 100%;
+    max-width: 420px;
+    box-shadow: var(--shadow-lg);
+    position: relative;
+  }
+  .modal-close {
+    position: absolute; top: 16px; right: 18px;
+    background: none; border: none;
+    font-size: 22px; color: var(--gris-claro);
+    cursor: pointer; line-height: 1;
+  }
+  .modal h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 26px; color: var(--verde);
+    margin-bottom: 6px;
+  }
+  .modal p { font-size: 13px; color: var(--gris-medio); margin-bottom: 28px; }
+  .form-group { margin-bottom: 20px; }
+  .form-group label {
+    display: block;
+    font-size: 12px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--gris-medio); margin-bottom: 7px;
+  }
+  .form-control {
+    width: 100%; padding: 12px 16px;
+    border: 2px solid var(--crema-oscuro);
+    border-radius: 10px;
+    font-size: 14px; font-family: 'Inter', sans-serif;
+    color: var(--gris);
+    transition: border-color 0.2s;
+    outline: none;
+    background: var(--crema);
+  }
+  .form-control:focus { border-color: var(--verde-claro); background: white; }
+  .btn-primary {
+    width: 100%; padding: 13px;
+    background: var(--verde);
+    color: white; border: none;
+    border-radius: 10px;
+    font-size: 14px; font-weight: 600;
+    cursor: pointer; font-family: 'Inter', sans-serif;
+    transition: background 0.2s;
+  }
+  .btn-primary:hover { background: var(--verde-medio); }
+  .error-msg {
+    background: var(--rojo-claro); color: var(--rojo);
+    border-radius: 8px; padding: 10px 14px;
+    font-size: 13px; margin-top: 14px;
+    display: none;
+  }
+  .error-msg.show { display: block; }
+
+  /* ─── PANEL DOCENTE ─── */
+  .panel-header {
+    display: flex; align-items: center;
+    justify-content: space-between;
+    margin-bottom: 32px;
+    padding-bottom: 20px;
+    border-bottom: 2px solid var(--crema-oscuro);
+  }
+  .panel-header h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 26px; color: var(--verde);
+  }
+  .panel-header p { font-size: 13px; color: var(--gris-medio); margin-top: 3px; }
+  .btn-secondary {
+    padding: 9px 18px;
+    border: 2px solid var(--verde);
+    color: var(--verde);
+    background: transparent;
+    border-radius: 8px;
+    font-size: 13px; font-weight: 600;
+    cursor: pointer; font-family: 'Inter', sans-serif;
+    transition: all 0.2s;
+  }
+  .btn-secondary:hover { background: var(--verde); color: white; }
+  .btn-danger {
+    padding: 9px 18px;
+    border: 2px solid var(--rojo);
+    color: var(--rojo);
+    background: transparent;
+    border-radius: 8px;
+    font-size: 13px; font-weight: 600;
+    cursor: pointer; font-family: 'Inter', sans-serif;
+    transition: all 0.2s;
+  }
+  .btn-danger:hover { background: var(--rojo); color: white; }
+
+  /* ─── FORMULARIO DE REGISTRO ─── */
+  .form-card {
+    background: white;
+    border-radius: var(--radius-lg);
+    padding: 32px;
+    box-shadow: var(--shadow);
+    margin-bottom: 32px;
+  }
+  .form-card h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px; color: var(--verde);
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--crema-oscuro);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .form-row.three { grid-template-columns: 1fr 1fr 1fr; }
+  .form-row.four { grid-template-columns: 1fr 1fr 1fr 1fr; }
+  .students-input-area {
+    border: 2px dashed var(--crema-oscuro);
+    border-radius: 10px;
+    padding: 20px;
+    margin-top: 16px;
+  }
+  .student-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 12px;
+    align-items: end;
+    margin-bottom: 12px;
+  }
+  .btn-icon {
+    width: 40px; height: 40px;
+    border: none; border-radius: 8px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    transition: all 0.15s;
+    font-family: 'Inter', sans-serif;
+  }
+  .btn-icon.add { background: #D5F5E3; color: #1E8449; }
+  .btn-icon.add:hover { background: #1E8449; color: white; }
+  .btn-icon.remove { background: var(--rojo-claro); color: var(--rojo); }
+  .btn-icon.remove:hover { background: var(--rojo); color: white; }
+  .form-actions { display: flex; gap: 12px; margin-top: 24px; }
+  .btn-submit {
+    padding: 12px 28px;
+    background: var(--dorado);
+    color: var(--verde);
+    border: none;
+    border-radius: 10px;
+    font-size: 14px; font-weight: 700;
+    cursor: pointer; font-family: 'Inter', sans-serif;
+    transition: all 0.2s;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .btn-submit:hover { background: var(--dorado-claro); transform: translateY(-1px); }
+
+  /* ─── TABLA ADMIN ─── */
+  .admin-table-wrap { background: white; border-radius: var(--radius-lg); box-shadow: var(--shadow); overflow: hidden; margin-bottom: 24px; }
+  .table-toolbar {
+    padding: 16px 20px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--crema-oscuro);
+  }
+  .table-toolbar h4 { font-size: 15px; font-weight: 600; color: var(--verde); }
+  .search-input {
+    padding: 8px 14px;
+    border: 1.5px solid var(--crema-oscuro);
+    border-radius: 8px;
+    font-size: 13px; font-family: 'Inter', sans-serif;
+    outline: none; background: var(--crema);
+    width: 220px;
+    transition: border-color 0.2s;
+  }
+  .search-input:focus { border-color: var(--verde-claro); background: white; }
+  .action-btn { background: none; border: none; cursor: pointer; font-size: 16px; padding: 4px; border-radius: 4px; transition: background 0.15s; }
+  .action-btn:hover { background: var(--crema-oscuro); }
+
+  /* ─── MARCA DE TIEMPO ─── */
+  .live-clock {
+    background: var(--verde);
+    color: white;
+    padding: 6px 16px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .live-clock::before {
+    content:'●'; color: var(--dorado-claro);
+    font-size: 9px;
+    animation: blink 1s infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+  /* ─── FOOTER ─── */
+  .site-footer {
+    background: var(--verde);
+    color: rgba(255,255,255,0.55);
+    text-align: center;
+    padding: 20px;
+    font-size: 12px;
+    margin-top: 60px;
+  }
+  .site-footer strong { color: var(--dorado-claro); }
+
+  /* ─── TOAST ─── */
+  .toast {
+    position: fixed; bottom: 28px; right: 28px;
+    background: var(--verde);
+    color: white;
+    padding: 14px 20px;
+    border-radius: 12px;
+    font-size: 14px; font-weight: 500;
+    box-shadow: var(--shadow-lg);
+    z-index: 9999;
+    transform: translateY(80px); opacity: 0;
+    transition: all 0.3s cubic-bezier(0.175,0.885,0.32,1.275);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.error { background: var(--rojo); }
+
+  /* ─── EMPTY STATE ─── */
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--gris-claro);
+  }
+  .empty-state .icon { font-size: 48px; margin-bottom: 14px; }
+  .empty-state p { font-size: 14px; }
+
+  /* ─── MODAL PAGO ─── */
+  .pago-info { background: var(--crema); border-radius: 10px; padding: 16px; margin-bottom: 20px; }
+  .pago-info .pi-row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 14px; border-bottom: 1px solid var(--crema-oscuro); }
+  .pago-info .pi-row:last-child { border: none; font-weight: 700; color: var(--verde); }
+  .monto-tag {
+    font-family: 'Playfair Display', serif;
+    font-size: 32px; color: var(--verde);
+    font-weight: 700;
+  }
+
+  /* RESPONSIVE */
+  @media(max-width:900px){
+    .stats-grid { grid-template-columns: repeat(2,1fr); }
+    .charts-grid { grid-template-columns: 1fr; }
+    .form-row, .form-row.three, .form-row.four { grid-template-columns: 1fr; }
+    .student-row { grid-template-columns: 1fr auto; }
+    .student-row .form-control:first-child { grid-column: 1/-1; }
+    .main-content { padding: 20px 16px; }
+    .header-inner { padding: 20px 16px; }
+    .nav-tabs-inner { padding: 0 16px; }
+  }
+
+  .tab-panel { display:none; }
+  .tab-panel.active { display:block; }
+
+  select.form-control { cursor: pointer; }
+  .highlight { background: rgba(212,160,23,0.15); }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="site-header">
+  <div class="header-inner">
+    <div class="header-icon">🌿</div>
+    <div class="header-text">
+      <small>Universidad · Control de Asistencia</small>
+      <h1>Diseño y Formulación de Productos Agroindustriales</h1>
+      <p>Docente: Mg. Escobedo Galindo, Brigitte Jossie &nbsp;·&nbsp; Sistema de Registro de Tardanzas</p>
+    </div>
+    <div class="header-actions">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div class="live-clock" id="clock">--:--:--</div>
+        <button class="btn-login" onclick="openLogin()" id="btnLogin">🔐 Ingresar</button>
+        <button class="btn-login" onclick="logout()" id="btnLogout" style="display:none;background:rgba(255,255,255,0.12);">↩ Salir</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- NAV TABS -->
+<nav class="nav-tabs">
+  <div class="nav-tabs-inner">
+    <div class="nav-tab active" onclick="showPage('estadisticas')">📊 Estadísticas Públicas</div>
+    <div class="nav-tab" onclick="showPage('historial')">📋 Historial de Tardanzas</div>
+    <div class="nav-tab admin-tab" onclick="showPage('panel')" style="display:none;">⚙️ Panel Docente</div>
+  </div>
+</nav>
+
+<div class="main-content">
+
+  <!-- ══════════════════════════════════
+       PÁGINA: ESTADÍSTICAS PÚBLICAS
+  ══════════════════════════════════ -->
+  <div id="page-estadisticas" class="page active">
+    <div style="margin-bottom:28px;">
+      <h2 class="section-title">Estadísticas de Asistencia</h2>
+      <p class="section-sub">Datos actualizados en tiempo real sobre puntualidad del curso</p>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card" data-icon="📅">
+        <div class="label">Sesiones Registradas</div>
+        <div class="value" id="stat-sesiones">0</div>
+        <div class="sub">días de clase</div>
+      </div>
+      <div class="stat-card danger" data-icon="⏰">
+        <div class="label">Total Tardanzas</div>
+        <div class="value" id="stat-tardanzas">0</div>
+        <div class="sub">registros acumulados</div>
+      </div>
+      <div class="stat-card" data-icon="💰">
+        <div class="label">Monto Total Generado</div>
+        <div class="value" id="stat-total">S/ 0</div>
+        <div class="sub">en multas</div>
+      </div>
+      <div class="stat-card success" data-icon="✅">
+        <div class="label">Monto Cobrado</div>
+        <div class="value" id="stat-cobrado">S/ 0</div>
+        <div class="sub">pagos realizados</div>
+      </div>
+    </div>
+
+    <div class="charts-grid">
+      <div class="chart-card">
+        <h3>Tardanzas por Sesión</h3>
+        <p class="chart-sub">Número de estudiantes tardíos por cada día de clase</p>
+        <canvas id="chartSesiones" height="200"></canvas>
+      </div>
+      <div class="chart-card">
+        <h3>Estado de Cobros</h3>
+        <p class="chart-sub">Distribución de pagos pendientes y realizados</p>
+        <canvas id="chartEstado" height="200"></canvas>
+      </div>
+    </div>
+
+    <!-- Ranking de tardanzas -->
+    <div style="margin-bottom:28px;">
+      <h2 class="section-title">Ranking de Tardanzas</h2>
+      <p class="section-sub">Estudiantes con mayor número de tardanzas registradas</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Estudiante</th>
+              <th>Tardanzas</th>
+              <th>Monto Acumulado</th>
+              <th>Estado General</th>
+            </tr>
+          </thead>
+          <tbody id="tabla-ranking">
+            <tr><td colspan="5"><div class="empty-state"><div class="icon">🌱</div><p>No hay registros aún</p></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════
+       PÁGINA: HISTORIAL
+  ══════════════════════════════════ -->
+  <div id="page-historial" class="page">
+    <div style="margin-bottom:24px;">
+      <h2 class="section-title">Historial de Tardanzas</h2>
+      <p class="section-sub">Registro completo de todas las sesiones con tardanzas</p>
+    </div>
+    <div class="table-wrap">
+      <div class="table-toolbar">
+        <h4>Todas las sesiones registradas</h4>
+        <input type="text" class="search-input" placeholder="🔍 Buscar por nombre o fecha..." oninput="filtrarHistorial(this.value)">
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Hora Ingreso</th>
+            <th>Estudiante</th>
+            <th>Minutos Tarde</th>
+            <th>Monto (S/)</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody id="tabla-historial">
+          <tr><td colspan="6"><div class="empty-state"><div class="icon">📂</div><p>No hay registros de tardanzas aún</p></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════
+       PÁGINA: PANEL DOCENTE
+  ══════════════════════════════════ -->
+  <div id="page-panel" class="page">
+    <div class="panel-header">
+      <div>
+        <h2>Panel de Administración</h2>
+        <p>Mg. Escobedo Galindo, Brigitte Jossie · DNI 72640700</p>
+      </div>
+      <div style="display:flex;gap:10px;">
+        <button class="btn-secondary" onclick="exportarCSV()">📥 Exportar CSV</button>
+        <button class="btn-danger" onclick="logout()">↩ Cerrar Sesión</button>
+      </div>
+    </div>
+
+    <!-- Sub-tabs del panel -->
+    <div style="display:flex;gap:8px;margin-bottom:28px;border-bottom:2px solid var(--crema-oscuro);padding-bottom:0;">
+      <button class="panel-tab active" onclick="showPanelTab('registrar')" data-tab="registrar" style="padding:10px 20px;background:none;border:none;border-bottom:3px solid var(--dorado);margin-bottom:-2px;font-size:13px;font-weight:600;color:var(--verde);cursor:pointer;font-family:'Inter',sans-serif;">+ Registrar Tardanza</button>
+      <button class="panel-tab" onclick="showPanelTab('gestionar')" data-tab="gestionar" style="padding:10px 20px;background:none;border:none;border-bottom:3px solid transparent;margin-bottom:-2px;font-size:13px;font-weight:600;color:var(--gris-claro);cursor:pointer;font-family:'Inter',sans-serif;">📋 Gestionar Registros</button>
+    </div>
+
+    <!-- TAB: REGISTRAR -->
+    <div id="ptab-registrar" class="tab-panel active">
+      <div class="form-card">
+        <h3>📝 Nueva Sesión con Tardanzas</h3>
+        <div class="form-row">
+          <div class="form-group" style="margin:0">
+            <label>Fecha de Clase</label>
+            <input type="date" class="form-control" id="inp-fecha">
+          </div>
+          <div class="form-group" style="margin:0">
+            <label>Hora de Inicio de Clase</label>
+            <input type="time" class="form-control" id="inp-hora-clase" value="07:00">
+          </div>
+        </div>
+        <div style="margin-top:20px;">
+          <label style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:var(--gris-medio);display:block;margin-bottom:12px;">Estudiantes que llegaron tarde</label>
+          <div class="students-input-area" id="students-container">
+            <!-- rows dinámicos -->
+          </div>
+          <button class="btn-icon add" onclick="addStudentRow()" style="margin-top:12px;width:auto;padding:0 16px;gap:6px;font-size:13px;font-weight:600;display:flex;align-items:center;">
+            ➕ Agregar Estudiante
+          </button>
+        </div>
+        <div class="form-actions">
+          <button class="btn-submit" onclick="registrarSesion()">💾 Guardar Sesión</button>
+          <button class="btn-secondary" onclick="limpiarFormulario()">🗑 Limpiar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: GESTIONAR -->
+    <div id="ptab-gestionar" class="tab-panel">
+      <div class="admin-table-wrap">
+        <div class="table-toolbar">
+          <h4>Registros de Tardanzas</h4>
+          <input type="text" class="search-input" placeholder="🔍 Buscar..." oninput="filtrarAdmin(this.value)">
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Estudiante</th>
+              <th>Min. Tarde</th>
+              <th>Ingreso</th>
+              <th>Monto</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tabla-admin">
+            <tr><td colspan="7"><div class="empty-state"><div class="icon">📂</div><p>Sin registros</p></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL LOGIN -->
+<div class="modal-overlay" id="loginModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeLogin()">✕</button>
+    <div style="font-size:40px;margin-bottom:16px;">🔐</div>
+    <h2>Acceso Docente</h2>
+    <p>Ingrese sus credenciales para administrar el sistema de tardanzas</p>
+    <div class="form-group">
+      <label>DNI</label>
+      <input type="text" class="form-control" id="login-dni" placeholder="Número de DNI" maxlength="8">
+    </div>
+    <div class="form-group">
+      <label>Contraseña</label>
+      <input type="password" class="form-control" id="login-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <button class="btn-primary" onclick="doLogin()">Ingresar al Sistema →</button>
+    <div class="error-msg" id="login-error">❌ DNI o contraseña incorrectos. Verifique sus datos.</div>
+  </div>
+</div>
+
+<!-- MODAL PAGO -->
+<div class="modal-overlay" id="pagoModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closePagoModal()">✕</button>
+    <div style="font-size:40px;margin-bottom:16px;">💳</div>
+    <h2>Registrar Pago</h2>
+    <p>Confirme el estado de cobro del estudiante</p>
+    <div class="pago-info" id="pago-info-content"></div>
+    <div class="form-group">
+      <label>Estado del Pago</label>
+      <select class="form-control" id="pago-estado">
+        <option value="pending">⏳ Pendiente</option>
+        <option value="paid">✅ Pagado</option>
+        <option value="partial">🔶 Parcial</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Observación (opcional)</label>
+      <input type="text" class="form-control" id="pago-obs" placeholder="Ej: Pagó en efectivo">
+    </div>
+    <button class="btn-submit" onclick="confirmarPago()" style="width:100%;justify-content:center;">Guardar Estado de Pago</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<footer class="site-footer">
+  <strong>Diseño y Formulación de Productos Agroindustriales</strong> &nbsp;·&nbsp;
+  Mg. Escobedo Galindo, Brigitte Jossie &nbsp;·&nbsp; Sistema de Control de Tardanzas &nbsp;·&nbsp;
+  Los datos se almacenan localmente en este dispositivo.
+</footer>
+
+<script>
+// ════════════════════════════════════════════
+//  ESTADO GLOBAL
+// ════════════════════════════════════════════
+const CREDENTIALS = { dni: '72640700', pass: '741852' };
+let isLoggedIn = false;
+let pagoTargetId = null;
+let chartSesiones = null;
+let chartEstado = null;
+
+// Cargar datos de localStorage
+function getData() {
+  const raw = localStorage.getItem('tardanzas_agro');
+  return raw ? JSON.parse(raw) : { sesiones: [], tardanzas: [] };
+}
+function saveData(d) {
+  localStorage.setItem('tardanzas_agro', JSON.stringify(d));
+}
+
+// ════════════════════════════════════════════
+//  RELOJ EN VIVO
+// ════════════════════════════════════════════
+function updateClock() {
+  const now = new Date();
+  const h = String(now.getHours()).padStart(2,'0');
+  const m = String(now.getMinutes()).padStart(2,'0');
+  const s = String(now.getSeconds()).padStart(2,'0');
+  document.getElementById('clock').textContent = `${h}:${m}:${s}`;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ════════════════════════════════════════════
+//  NAVEGACIÓN
+// ════════════════════════════════════════════
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  event.currentTarget.classList.add('active');
+  if (id === 'estadisticas' || id === 'historial') renderPublico();
+  if (id === 'panel') renderAdmin();
+}
+
+function showPanelTab(id) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.panel-tab').forEach(t => {
+    t.style.color = 'var(--gris-claro)';
+    t.style.borderBottomColor = 'transparent';
+  });
+  document.getElementById('ptab-' + id).classList.add('active');
+  event.currentTarget.style.color = 'var(--verde)';
+  event.currentTarget.style.borderBottomColor = 'var(--dorado)';
+  if (id === 'gestionar') renderAdmin();
+}
+
+// ════════════════════════════════════════════
+//  AUTH
+// ════════════════════════════════════════════
+function openLogin() { document.getElementById('loginModal').classList.add('open'); }
+function closeLogin() { document.getElementById('loginModal').classList.remove('open'); }
+
+function doLogin() {
+  const dni = document.getElementById('login-dni').value.trim();
+  const pass = document.getElementById('login-pass').value;
+  if (dni === CREDENTIALS.dni && pass === CREDENTIALS.pass) {
+    isLoggedIn = true;
+    closeLogin();
+    document.getElementById('btnLogin').style.display = 'none';
+    document.getElementById('btnLogout').style.display = 'flex';
+    document.querySelector('.admin-tab').style.display = 'flex';
+    // Inicializar fecha hoy
+    document.getElementById('inp-fecha').value = new Date().toISOString().split('T')[0];
+    initStudentRows();
+    showPageByName('panel');
+    showToast('✅ Bienvenida, Mg. Escobedo Galindo', false);
+  } else {
+    document.getElementById('login-error').classList.add('show');
+  }
+}
+
+function showPageByName(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.querySelector('.admin-tab').classList.add('active');
+}
+
+function logout() {
+  isLoggedIn = false;
+  document.getElementById('btnLogin').style.display = 'flex';
+  document.getElementById('btnLogout').style.display = 'none';
+  document.querySelector('.admin-tab').style.display = 'none';
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-estadisticas').classList.add('active');
+  document.querySelectorAll('.nav-tab')[0].classList.add('active');
+  renderPublico();
+}
+
+// ════════════════════════════════════════════
+//  FORMULARIO DE ESTUDIANTES
+// ════════════════════════════════════════════
+let studentCount = 0;
+
+function addStudentRow(nombre='', minutos='', monto='') {
+  studentCount++;
+  const id = studentCount;
+  const container = document.getElementById('students-container');
+  const row = document.createElement('div');
+  row.className = 'student-row';
+  row.id = 'srow-' + id;
+  row.innerHTML = `
+    <div class="form-group" style="margin:0">
+      ${id===1 ? '<label style="font-size:11px;color:var(--gris-claro)">Nombre completo</label>' : ''}
+      <input type="text" class="form-control" id="s-nombre-${id}" placeholder="Apellidos y Nombre" value="${nombre}">
+    </div>
+    <div class="form-group" style="margin:0">
+      ${id===1 ? '<label style="font-size:11px;color:var(--gris-claro)">Hora de ingreso</label>' : ''}
+      <input type="time" class="form-control" id="s-hora-${id}" value="${minutos}">
+    </div>
+    <div class="form-group" style="margin:0">
+      ${id===1 ? '<label style="font-size:11px;color:var(--gris-claro)">Monto (S/)</label>' : ''}
+      <input type="number" class="form-control" id="s-monto-${id}" placeholder="1.00" step="0.50" min="0" value="${monto}" style="max-width:110px;">
+    </div>
+    <button class="btn-icon remove" onclick="removeStudentRow(${id})" style="margin-top:${id===1?'18px':'0'}">✕</button>
+  `;
+  container.appendChild(row);
+}
+
+function removeStudentRow(id) {
+  const el = document.getElementById('srow-' + id);
+  if (el) el.remove();
+}
+
+function initStudentRows() {
+  document.getElementById('students-container').innerHTML = '';
+  studentCount = 0;
+  addStudentRow();
+}
+
+// ════════════════════════════════════════════
+//  REGISTRAR SESIÓN
+// ════════════════════════════════════════════
+function registrarSesion() {
+  const fecha = document.getElementById('inp-fecha').value;
+  const horaClase = document.getElementById('inp-hora-clase').value;
+  if (!fecha) { showToast('⚠️ Seleccione la fecha de clase', true); return; }
+
+  const rows = document.querySelectorAll('.student-row');
+  const tardanzas = [];
+  let valid = true;
+
+  rows.forEach(row => {
+    const id = row.id.replace('srow-', '');
+    const nombre = document.getElementById('s-nombre-' + id)?.value?.trim();
+    const horaIngreso = document.getElementById('s-hora-' + id)?.value;
+    const monto = parseFloat(document.getElementById('s-monto-' + id)?.value);
+
+    if (!nombre && !horaIngreso && !monto) return; // fila vacía
+
+    if (!nombre) { showToast('⚠️ Complete el nombre del estudiante', true); valid = false; return; }
+    if (!monto || monto <= 0) { showToast('⚠️ Ingrese un monto válido mayor a 0', true); valid = false; return; }
+
+    // calcular minutos tarde
+    let minutosTarde = 0;
+    if (horaIngreso && horaClase) {
+      const [hC,mC] = horaClase.split(':').map(Number);
+      const [hI,mI] = horaIngreso.split(':').map(Number);
+      minutosTarde = (hI*60+mI) - (hC*60+mC);
+      if (minutosTarde < 0) minutosTarde = 0;
+    }
+
+    tardanzas.push({
+      id: Date.now() + Math.random(),
+      nombre,
+      horaIngreso,
+      minutosTarde,
+      monto,
+      estado: 'pending',
+      obs: ''
+    });
+  });
+
+  if (!valid) return;
+  if (tardanzas.length === 0) { showToast('⚠️ Agregue al menos un estudiante', true); return; }
+
+  const data = getData();
+  const sesionId = Date.now();
+  data.sesiones.push({ id: sesionId, fecha, horaClase });
+  tardanzas.forEach(t => {
+    data.tardanzas.push({ ...t, sesionId, fecha, horaClase });
+  });
+  saveData(data);
+
+  showToast(`✅ Sesión guardada · ${tardanzas.length} tardanza(s) registrada(s)`);
+  limpiarFormulario();
+  renderAdmin();
+}
+
+function limpiarFormulario() {
+  document.getElementById('inp-fecha').value = new Date().toISOString().split('T')[0];
+  document.getElementById('inp-hora-clase').value = '07:00';
+  initStudentRows();
+}
+
+// ════════════════════════════════════════════
+//  RENDER PÚBLICO
+// ════════════════════════════════════════════
+function renderPublico() {
+  const data = getData();
+  const t = data.tardanzas;
+  const totalMonto = t.reduce((s,x)=>s+x.monto, 0);
+  const cobrado = t.filter(x=>x.estado==='paid').reduce((s,x)=>s+x.monto, 0);
+
+  document.getElementById('stat-sesiones').textContent = data.sesiones.length;
+  document.getElementById('stat-tardanzas').textContent = t.length;
+  document.getElementById('stat-total').textContent = 'S/ ' + totalMonto.toFixed(2);
+  document.getElementById('stat-cobrado').textContent = 'S/ ' + cobrado.toFixed(2);
+
+  // Gráfico de sesiones
+  const sesionMap = {};
+  data.sesiones.forEach(s => {
+    sesionMap[s.fecha] = { count: 0, monto: 0 };
+  });
+  t.forEach(x => {
+    if (!sesionMap[x.fecha]) sesionMap[x.fecha] = { count:0, monto:0 };
+    sesionMap[x.fecha].count++;
+    sesionMap[x.fecha].monto += x.monto;
+  });
+  const fechas = Object.keys(sesionMap).sort();
+  const counts = fechas.map(f => sesionMap[f].count);
+  const montos = fechas.map(f => sesionMap[f].monto);
+
+  const ctx1 = document.getElementById('chartSesiones').getContext('2d');
+  if (chartSesiones) chartSesiones.destroy();
+  chartSesiones = new Chart(ctx1, {
+    type: 'bar',
+    data: {
+      labels: fechas.map(f => {
+        const d = new Date(f + 'T12:00:00');
+        return d.toLocaleDateString('es-PE', {day:'2-digit',month:'short'});
+      }),
+      datasets: [
+        { label: 'Tardanzas', data: counts, backgroundColor: '#40916C', borderRadius: 6 },
+        { label: 'Monto (S/)', data: montos, backgroundColor: '#D4A017', borderRadius: 6, yAxisID: 'y2' }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { position:'top' } },
+      scales: {
+        y: { beginAtZero:true, title:{display:true,text:'N° Tardanzas'}, ticks:{stepSize:1} },
+        y2: { beginAtZero:true, position:'right', title:{display:true,text:'S/'}, grid:{drawOnChartArea:false} }
+      }
+    }
+  });
+
+  // Gráfico donut estado
+  const paid = t.filter(x=>x.estado==='paid').length;
+  const pending = t.filter(x=>x.estado==='pending').length;
+  const partial = t.filter(x=>x.estado==='partial').length;
+  const ctx2 = document.getElementById('chartEstado').getContext('2d');
+  if (chartEstado) chartEstado.destroy();
+  chartEstado = new Chart(ctx2, {
+    type: 'doughnut',
+    data: {
+      labels: ['Pagado','Pendiente','Parcial'],
+      datasets: [{ data:[paid,pending,partial], backgroundColor:['#27AE60','#C0392B','#F39C12'], borderWidth:0 }]
+    },
+    options: {
+      responsive: true,
+      cutout: '65%',
+      plugins: { legend:{position:'bottom'} }
+    }
+  });
+
+  // Ranking
+  const rankMap = {};
+  t.forEach(x => {
+    if (!rankMap[x.nombre]) rankMap[x.nombre] = { tardanzas:0, monto:0, estados:[] };
+    rankMap[x.nombre].tardanzas++;
+    rankMap[x.nombre].monto += x.monto;
+    rankMap[x.nombre].estados.push(x.estado);
+  });
+  const ranked = Object.entries(rankMap).sort((a,b)=>b[1].tardanzas-a[1].tardanzas);
+  const tbRank = document.getElementById('tabla-ranking');
+  if (ranked.length === 0) {
+    tbRank.innerHTML = `<tr><td colspan="5"><div class="empty-state"><div class="icon">🌱</div><p>No hay registros aún</p></div></td></tr>`;
+  } else {
+    tbRank.innerHTML = ranked.map(([nombre, info], i) => {
+      const allPaid = info.estados.every(e=>e==='paid');
+      const anyPaid = info.estados.some(e=>e==='paid');
+      let badge = allPaid
+        ? '<span class="badge paid">✅ Al día</span>'
+        : anyPaid
+          ? '<span class="badge partial">🔶 Parcial</span>'
+          : '<span class="badge pending">⏳ Pendiente</span>';
+      const medal = i===0?'🥇':i===1?'🥈':i===2?'🥉':'';
+      return `<tr>
+        <td><strong>${i+1}</strong> ${medal}</td>
+        <td>${nombre}</td>
+        <td><strong>${info.tardanzas}</strong></td>
+        <td>S/ ${info.monto.toFixed(2)}</td>
+        <td>${badge}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  // Historial
+  renderHistorial(t);
+}
+
+function renderHistorial(t, filtro='') {
+  const filtered = filtro
+    ? t.filter(x => x.nombre.toLowerCase().includes(filtro.toLowerCase()) || x.fecha.includes(filtro))
+    : t;
+  const sorted = [...filtered].sort((a,b)=>new Date(b.fecha)-new Date(a.fecha));
+  const tb = document.getElementById('tabla-historial');
+  if (sorted.length === 0) {
+    tb.innerHTML = `<tr><td colspan="6"><div class="empty-state"><div class="icon">📂</div><p>No hay registros${filtro?' con ese filtro':''}</p></div></td></tr>`;
+    return;
+  }
+  tb.innerHTML = sorted.map(x => {
+    const fecha = new Date(x.fecha+'T12:00:00').toLocaleDateString('es-PE',{weekday:'short',day:'2-digit',month:'long',year:'numeric'});
+    let badge = x.estado==='paid'
+      ? '<span class="badge paid">✅ Pagado</span>'
+      : x.estado==='partial'
+        ? '<span class="badge partial">🔶 Parcial</span>'
+        : '<span class="badge pending">⏳ Pendiente</span>';
+    return `<tr>
+      <td>${fecha}</td>
+      <td>${x.horaIngreso||'—'}</td>
+      <td><strong>${x.nombre}</strong></td>
+      <td>${x.minutosTarde > 0 ? x.minutosTarde + ' min' : '—'}</td>
+      <td>S/ ${x.monto.toFixed(2)}</td>
+      <td>${badge}</td>
+    </tr>`;
+  }).join('');
+}
+
+function filtrarHistorial(val) {
+  const data = getData();
+  renderHistorial(data.tardanzas, val);
+}
+
+// ════════════════════════════════════════════
+//  RENDER ADMIN
+// ════════════════════════════════════════════
+function renderAdmin(filtro='') {
+  const data = getData();
+  let t = [...data.tardanzas].sort((a,b)=>new Date(b.fecha)-new Date(a.fecha));
+  if (filtro) t = t.filter(x=>x.nombre.toLowerCase().includes(filtro.toLowerCase())||x.fecha.includes(filtro));
+
+  const tb = document.getElementById('tabla-admin');
+  if (t.length === 0) {
+    tb.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="icon">📂</div><p>Sin registros${filtro?' para este filtro':''}</p></div></td></tr>`;
+    return;
+  }
+  tb.innerHTML = t.map(x => {
+    const fecha = new Date(x.fecha+'T12:00:00').toLocaleDateString('es-PE',{day:'2-digit',month:'short',year:'numeric'});
+    let badge = x.estado==='paid'
+      ? '<span class="badge paid">✅ Pagado</span>'
+      : x.estado==='partial'
+        ? '<span class="badge partial">🔶 Parcial</span>'
+        : '<span class="badge pending">⏳ Pendiente</span>';
+    return `<tr>
+      <td>${fecha}</td>
+      <td><strong>${x.nombre}</strong></td>
+      <td>${x.minutosTarde > 0 ? x.minutosTarde+' min' : '—'}</td>
+      <td>${x.horaIngreso||'—'}</td>
+      <td>S/ ${x.monto.toFixed(2)}</td>
+      <td>${badge}</td>
+      <td style="display:flex;gap:6px;">
+        <button class="action-btn" title="Registrar pago" onclick="openPagoModal('${x.id}')">💳</button>
+        <button class="action-btn" title="Eliminar" onclick="eliminarRegistro('${x.id}')">🗑</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function filtrarAdmin(val) { renderAdmin(val); }
+
+// ════════════════════════════════════════════
+//  MODAL PAGO
+// ════════════════════════════════════════════
+function openPagoModal(id) {
+  pagoTargetId = id;
+  const data = getData();
+  const item = data.tardanzas.find(x=>String(x.id)===String(id));
+  if (!item) return;
+  const fecha = new Date(item.fecha+'T12:00:00').toLocaleDateString('es-PE',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
+  document.getElementById('pago-info-content').innerHTML = `
+    <div class="pi-row"><span>Estudiante</span><strong>${item.nombre}</strong></div>
+    <div class="pi-row"><span>Fecha</span><span>${fecha}</span></div>
+    <div class="pi-row"><span>Minutos tarde</span><span>${item.minutosTarde||'—'} min</span></div>
+    <div class="pi-row"><span>Monto a cobrar</span><span class="monto-tag">S/ ${item.monto.toFixed(2)}</span></div>
+  `;
+  document.getElementById('pago-estado').value = item.estado;
+  document.getElementById('pago-obs').value = item.obs || '';
+  document.getElementById('pagoModal').classList.add('open');
+}
+
+function closePagoModal() {
+  document.getElementById('pagoModal').classList.remove('open');
+  pagoTargetId = null;
+}
+
+function confirmarPago() {
+  if (!pagoTargetId) return;
+  const data = getData();
+  const idx = data.tardanzas.findIndex(x=>String(x.id)===String(pagoTargetId));
+  if (idx === -1) return;
+  data.tardanzas[idx].estado = document.getElementById('pago-estado').value;
+  data.tardanzas[idx].obs = document.getElementById('pago-obs').value;
+  saveData(data);
+  closePagoModal();
+  renderAdmin();
+  renderPublico();
+  showToast('💳 Estado de pago actualizado');
+}
+
+// ════════════════════════════════════════════
+//  ELIMINAR
+// ════════════════════════════════════════════
+function eliminarRegistro(id) {
+  if (!confirm('¿Eliminar este registro de tardanza?')) return;
+  const data = getData();
+  data.tardanzas = data.tardanzas.filter(x=>String(x.id)!==String(id));
+  saveData(data);
+  renderAdmin();
+  renderPublico();
+  showToast('🗑 Registro eliminado');
+}
+
+// ════════════════════════════════════════════
+//  EXPORTAR CSV
+// ════════════════════════════════════════════
+function exportarCSV() {
+  const data = getData();
+  const rows = [['Fecha','Hora Inicio Clase','Nombre','Hora Ingreso','Minutos Tarde','Monto (S/)','Estado','Observacion']];
+  data.tardanzas.forEach(x => {
+    const estado = x.estado==='paid'?'Pagado':x.estado==='partial'?'Parcial':'Pendiente';
+    rows.push([x.fecha,x.horaClase,x.nombre,x.horaIngreso||'',x.minutosTarde||0,x.monto.toFixed(2),estado,x.obs||'']);
+  });
+  const csv = rows.map(r=>r.map(v=>`"${v}"`).join(',')).join('\n');
+  const blob = new Blob(['\ufeff'+csv], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url;
+  a.download=`tardanzas_${new Date().toISOString().split('T')[0]}.csv`;
+  a.click(); URL.revokeObjectURL(url);
+  showToast('📥 CSV exportado correctamente');
+}
+
+// ════════════════════════════════════════════
+//  TOAST
+// ════════════════════════════════════════════
+function showToast(msg, isError=false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (isError?' error':'');
+  requestAnimationFrame(()=>{ t.classList.add('show'); });
+  setTimeout(()=>{ t.classList.remove('show'); }, 3200);
+}
+
+// ════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════
+window.addEventListener('DOMContentLoaded', () => {
+  renderPublico();
+  // Cerrar modal al click afuera
+  document.getElementById('loginModal').addEventListener('click', e => {
+    if (e.target === e.currentTarget) closeLogin();
+  });
+  document.getElementById('pagoModal').addEventListener('click', e => {
+    if (e.target === e.currentTarget) closePagoModal();
+  });
+});
+</script>
+</body>
+</html>
